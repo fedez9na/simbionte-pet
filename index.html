@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Simbionte">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icona.png">
+<meta property="og:image" content="https://fedez9na.github.io/simbionte-pet/icona.png">
+<link rel="icon" href="icona.png">
+<title>Simbionte</title>
+<meta name="description" content="Il Simbionte vive sul tuo telefono: cammina sulla barra di casa, si appende all'isola, mangia cioccolato.">
+<meta property="og:title" content="Simbionte">
+<style>
+  html, body { --sfondo: #b3231f; margin: 0; height: 100%; overflow: hidden; background: var(--sfondo); touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #mondo { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: var(--sfondo); }
+  /* SFONDO: da decidere con Federico (17/12). Per ora nero pieno, come lo schermo dell'iPhone. */
+  #sfondo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--sfondo); }   /* tinta unica: si cambia colore da --sfondo */
+  #luce { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; pointer-events: none;
+    background: none; }
+  #suolo { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .35) 9%, rgba(0, 0, 0, .35) 91%, rgba(0, 0, 0, 0)); }
+  #ombra { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 72%); }
+  #cioc { position: absolute; left: 0; top: 0; display: none; pointer-events: none; transition: clip-path .28s ease-out, -webkit-clip-path .28s ease-out; }
+  #cioc svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .sp { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; visibility: hidden; pointer-events: none; }
+  .sp, .hp { filter: drop-shadow(0 0 3px rgba(255, 255, 255, .4)); }   /* luce di bordo: il corpo e' quasi nero sul nero */
+  #filo { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; visibility: hidden; transform-origin: 0 0; }
+  #linea { position: absolute; left: 0; top: 0; background: #cfc8e6; z-index: 2; border-radius: 1px; }
+  #fw { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .hp { position: absolute; left: 0; top: 0; visibility: hidden; }
+  #onde { position: absolute; left: 0; top: 0; display: none; pointer-events: none; overflow: visible; }
+  #onde .o { opacity: 0; }
+  #onde.on .o { animation: onda .9s ease-out 1 both; }
+  @keyframes onda { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; } }
+  .z { position: absolute; font: 700 20px/1 -apple-system, system-ui, sans-serif; color: rgba(255, 255, 255, .9);
+    opacity: 0; visibility: hidden; pointer-events: none; animation: su 3.6s ease-out infinite; }
+  @keyframes su { 0% { opacity: 0; transform: translate(0, 0) scale(.7); } 25% { opacity: .9; }
+    100% { opacity: 0; transform: translate(26px, -64px) scale(1.25); } }
+</style>
+</head>
+<body>
+<div id="mondo">
+  <div id="sicuro" style="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
+  <div id="sfondo"></div>
+  <div id="luce"></div>
+  <div id="suolo"></div>
+  <div id="cioc"><svg viewBox="0 0 62 84"><rect width="62" height="84" rx="6" fill="#5b3b22"/><path d="M0 28H62M0 56H62M20.7 0V84M41.3 0V84" stroke="#3a2412" stroke-width="2"/><path d="M3 3H59" stroke="#7a5233" stroke-width="2" stroke-linecap="round"/><rect x="0" y="30" width="62" height="30" fill="#8B7CC2" transform="rotate(-6 31 45)"/><circle cx="31" cy="45" r="7" fill="#f4efff" transform="rotate(-6 31 45)"/></svg></div>
+  <div id="ombra"></div>
+  <div id="filo"><div id="fw"></div><div id="linea"></div></div>
+  <svg id="onde" width="200" height="110" viewBox="-100 -55 200 110"><g fill="none" stroke="#a79bd6" stroke-width="3" stroke-linecap="round"><path class="o" style="animation-delay:0s" d="M-34 -16Q-46 0 -34 16"/><path class="o" style="animation-delay:.12s" d="M-48 -26Q-64 0 -48 26"/><path class="o" style="animation-delay:.24s" d="M-62 -36Q-82 0 -62 36"/><g transform="scale(-1 1)"><path class="o" style="animation-delay:0s" d="M-34 -16Q-46 0 -34 16"/><path class="o" style="animation-delay:.12s" d="M-48 -26Q-64 0 -48 26"/><path class="o" style="animation-delay:.24s" d="M-62 -36Q-82 0 -62 36"/></g></g></svg>
+  <svg id="corde" width="100%" height="100%" style="position:absolute;left:0;top:0;pointer-events:none;visibility:hidden"><line id="c1" stroke="#8d86a3" stroke-linecap="round"/><line id="c2" stroke="#8d86a3" stroke-linecap="round"/></svg>
+  <span class="z" style="animation-delay:0s">z</span>
+  <span class="z" style="animation-delay:1.2s">z</span>
+  <span class="z" style="animation-delay:2.4s">z</span>
+</div>
+<script>
+(() => {
+  // Numeri presi dal pet sul PC (pet_desktop.py): passo 28,5/4 px, 3,5 passi al secondo, rampa 70 px, ultimi 70 px carponi, cambio posa 430 ms, 33 ms per fotogramma.
+  const OS = 5;                                   // le immagini sono a 5 volte la grandezza del pet sul PC
+  const PASSO_PX = 28.5 / 4, VMAX = 3.5 * 28.5, VMIN = 40, RAMPA_MAX = 70, MARG = 52, ADDOSSO = 70;
+  const CAMBIO_MS = 430, TICK = 33;
+  const POSE = ['Passo1', 'Passo2', 'Passo3', 'Passo4', 'Idle', 'Seduto', 'Accovaccia', 'Jumping', 'Atterra', 'Dorme',
+    'Dita', 'Failed', 'Filo2', 'Filo6', 'M1', 'M4', 'Pronto2', 'Review', 'Running', 'Sbaglia', 'Scrive', 'Zaino'];
+  // pose appese al filo dell'isola: dove attacca il filo (frazione della larghezza), quanto ruotarla perche' il filo sia dritto, quanto filo del disegno sta sotto la mia linea
+  const APPESE = { Aspetta: { px: 0.5, rot: 0, filo: 0.13 }, Filo3: { px: 0.926, rot: -13.7, filo: 0.045 } };
+  const PASSAGGI = ['Idle__Seduto', 'Seduto__Idle'];
+  const PAD = {Accovaccia: 8, Atterra: 8, Dita: 8, Idle: 0, 'Idle__Seduto#3': 5, 'Idle__Seduto#4': 1, 'Idle__Seduto#5': 3, 'Idle__Seduto#6': 7, M1: 8, M4: 7, Pronto2: 7, Sbaglia: 7, Seduto: 9, 'Seduto__Idle#0': 6, 'Seduto__Idle#3': 4, Zaino: 9};   // righe trasparenti in fondo al PNG (misurate): i piedi poggiano sulla linea
+  const SOMBRA_DX = { Filo2: -140.1, Dita: -37.4 };   // dove stanno i piedi rispetto al centro dell'immagine (pixel dell'immagine)
+  const $ = s => document.querySelector(s);
+  const sicuroEl = $('#sicuro'), corde = $('#corde'), c1 = $('#c1'), c2 = $('#c2'), mondo = $('#mondo'), suolo = $('#suolo'), ombra = $('#ombra');
+  const filo = $('#filo'), linea = $('#linea'), fw = $('#fw'), onde = $('#onde'), ciocEl = $('#cioc');
+  const zz = [...document.querySelectorAll('.z')];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const out = t => 1 - (1 - t) ** 3;
+  const dolce = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const scalaCambio = ms => {                      // schiaccia e allunga (stessa curva del pet sul PC)
+    if (ms < 80) return 1 - 0.12 * out(ms / 80);
+    if (ms < 210) return 0.88 + 0.18 * out((ms - 80) / 130);
+    if (ms < CAMBIO_MS) { const t = (ms - 210) / 220, r = 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2; return 1.06 - 0.06 * r; }
+    return 1;
+  };
+  const el = {};                                   // nome -> <img>
+  let inL = 0, inR = 0, inT = 0, ombraW = 0, W, H, S, floorY, vis = null, modo = '', sub = null, x = 0, facing = 1, cambioT0 = -1e9, ora0 = 0;
+  let ciocL = 0, ciocR = 0, voglia = false, ultima = '';
+  const cioc = { morsi: 3, ritorno: 0 };
+  const pointer = { x: 0, y: 0 };
+  const prova = location.hash.includes('prova'), log = [];
+
+  function carica(nome, src) {
+    const im = new Image(); im.src = src; im.className = 'sp'; im.dataset.n = nome; im.draggable = false; im.onerror = () => { im.style.display = 'none'; };
+    mondo.appendChild(im); el[nome] = im; return im.decode().catch(() => {});
+  }
+  function misura() {
+    W = innerWidth; H = innerHeight; S = Math.max(1.3, Math.min(2.2, H * 0.21 / 92)); floorY = Math.round(H - 13);   // i piedi stanno sulla barra di casa
+    const cs = getComputedStyle(sicuroEl); inL = parseFloat(cs.paddingLeft) || 0; inR = parseFloat(cs.paddingRight) || 0; inT = parseFloat(cs.paddingTop) || 0;
+    suolo.style.top = floorY + 'px';
+    for (const n in el) { const im = el[n]; if (im.naturalWidth) { im.style.width = im.naturalWidth / OS * S + 'px'; im.style.height = im.naturalHeight / OS * S + 'px'; } }
+    linea.style.width = '1.8px';
+    const cw = 22 * S, ch = cw * 84 / 62; ciocL = inL + 14; ciocR = ciocL + cw;
+    ciocEl.style.width = cw + 'px'; ciocEl.style.height = ch + 'px'; ciocEl.style.left = ciocL + 'px'; ciocEl.style.top = floorY - ch + 'px';
+    statoCioc();
+  }
+  function statoCioc() { const v = `inset(0 ${100 * (3 - cioc.morsi) / 3}% 0 0)`; ciocEl.style.clipPath = v; ciocEl.style.webkitClipPath = v; }
+  const dim = n => [parseFloat(el[n].style.width) || 0, parseFloat(el[n].style.height) || 0];
+
+  function mostra(nome, cx, up = 0, sy = 1, flip = 1, rot = 0, org = '50% 100%', dx = 0) {
+    const im = el[nome]; if (!im) return;
+    if (vis && vis !== im) vis.style.visibility = 'hidden';
+    im.style.visibility = 'visible'; vis = im; im.style.transformOrigin = org;
+    const [w, h] = dim(nome), c = cx + dx;
+    im.style.transform = `translate(${c - w / 2}px,${floorY - h - up + (PAD[nome] || 0) / OS * S}px) scale(${flip * (1 + (1 - sy) * 0.5)},${sy}) rotate(${rot}deg)`;
+    const lw0 = w * 0.6 * (1 - Math.min(0.5, up / (H * 0.4))); ombraW = ombraW ? ombraW + (lw0 - ombraW) * 0.3 : lw0; const lw = ombraW;
+    ombra.style.visibility = 'visible'; ombra.style.width = lw + 'px'; ombra.style.height = lw * 0.2 + 'px';
+    ombra.style.transform = `translate(${c + (SOMBRA_DX[nome] || 0) / OS * S * flip - lw / 2}px,${floorY - lw * 0.1}px)`; ombra.style.opacity = 1 - Math.min(0.6, up / (H * 0.3));
+  }
+  function nascondiTutto() {
+    if (vis) vis.style.visibility = 'hidden'; vis = null; ombra.style.visibility = 'hidden'; ombraW = 0;
+    for (const n in APPESE) if (el[n]) el[n].style.visibility = 'hidden';
+    filo.style.visibility = 'hidden'; corde.style.visibility = 'hidden'; zz.forEach(z => z.style.visibility = 'hidden');
+    onde.style.display = 'none'; onde.classList.remove('on');
+  }
+
+  // ---- giorno: sta sulla barra di casa ----
+  const fermo = ms => sub = { t: 'stand', t0: ms, fin: ms + rnd(4000, 9000) };
+  const fra = v => Math.max(MARG + inL, Math.min(W - MARG - inR, v));
+  const sicuro = (n, px) => { const h = dim(n)[0] / 2 + 8; return Math.max(h + inL, Math.min(W - h - inR, px)); };   // dove la posa sta tutta nello schermo
+  function cammina(ms, verso, poi, finale) {
+    const lo = MARG + inL, hi = W - MARG - inR; let a = verso ?? rnd(lo, hi);
+    if (verso == null) { let k = 0; while (Math.abs(a - x) < 90 && k++ < 20) a = rnd(lo, hi); }
+    a = fra(finale ? sicuro('Running', a) : a);
+    if (Math.abs(a - x) < 4) return poi ? poi(ms) : fermo(ms);
+    facing = a > x ? 1 : -1; cambioT0 = ms;
+    sub = { t: 'walk', da: x, a, t0: ms, last: ms, poi, finale, rampa: Math.max(8, Math.min(RAMPA_MAX, 0.3 * Math.abs(a - x) / S)) };
+  }
+  // va dove la posa sta tutta nello schermo, poi parte `poi`: niente rimandi circolari fra le due
+  function vaA(ms, nome, poi) { const s = fra(sicuro(nome, x)); if (Math.abs(s - x) > 4) cammina(ms, s, poi); else poi(ms); }
+  const statica = (ms, t, nome, dur) => vaA(ms, nome, m => sub = { t, nome, t0: m, fin: m + dur });
+  const siede = ms => vaA(ms, 'Idle__Seduto#0', m => sub = { t: 'sit', t0: m, fase: 0, fin: 0 });
+  const salta = ms => vaA(ms, 'Jumping', m => sub = { t: 'jump', t0: m, fase: 0 });
+  function arrampica(ms) {                         // va al bordo piu' vicino, poi sale
+    const hw = dim('Filo6')[0] / 2, dir = x < W / 2 ? -1 : 1, a = dir < 0 ? hw + inL : W - hw - inR;
+    cammina(ms, a, m => { facing = dir; sub = { t: 'arrampica', t0: m, x0: x, dir }; });
+  }
+  function mortale(ms) {
+    const wm = Math.max(...['Pronto2', 'M1', 'M4', 'Atterra'].map(n => dim(n)[0])) / 2 + 6;
+    const lo = Math.max(MARG + inL, cioc.morsi > 0 ? ciocR + wm : 0);               // il salto resta a destra del cioccolato
+    const via = m => {
+      const dir = x < W / 2 ? 1 : -1, dx = Math.abs(Math.max(lo, fra(x + dir * 70 * S)) - x);
+      facing = dir; sub = { t: 'mortale', t0: m, x0: x, dir, dx, sbaglia: Math.random() < 0.25 };
+    };
+    const a = Math.max(lo, fra(sicuro('Pronto2', x)));
+    if (Math.abs(a - x) > 4) cammina(ms, a, via); else via(ms);
+  }
+  const ciocPronto = () => modo === 'giorno' && cioc.morsi > 0;
+  function mangia(ms) {
+    if (!ciocPronto()) return fermo(ms);
+    const a = fra(sicuro('Seduto', ciocR + dim('Seduto')[0] / 2 + 4));
+    cammina(ms, a, m => { facing = -1; sub = { t: 'mangia', t0: m, fase: 0, morsi: 0 }; }, true);
+  }
+  function indica(ms) {
+    if (!ciocPronto()) return fermo(ms);
+    const a = fra(sicuro('Dita', ciocR + dim('Dita')[0] / 2 + 150));
+    cammina(ms, a, m => { facing = -1; sub = { t: 'dita', t0: m, fin: m + 1900, mangia: Math.random() < 0.6 }; });
+  }
+  function poke(ms) {
+    sub = { t: 'poke', t0: ms, x0: x, x1: fra(sicuro('Failed', x)) };
+    onde.style.display = 'block'; onde.classList.remove('on'); void onde.getBoundingClientRect(); onde.classList.add('on');
+  }
+  const MENU = [['cammina', 22], ['siede', 11], ['fermo', 8], ['salta', 8], ['mortale', 7], ['zaino', 6], ['scrive', 6], ['review', 5], ['lancia', 4], ['arrampica', 4], ['indica', 5]];
+  const AZIONI = {
+    cammina: ms => cammina(ms), siede, fermo, salta, mortale, arrampica, indica, mangia, poke,
+    zaino: ms => statica(ms, 'zaino', 'Zaino', rnd(3200, 5200)), scrive: ms => statica(ms, 'scrive', 'Scrive', rnd(4000, 6500)),
+    review: ms => statica(ms, 'review', 'Review', rnd(5000, 8000)), lancia: ms => statica(ms, 'lancia', 'Filo2', 1500),
+    sbaglia: ms => statica(ms, 'sbaglia', 'Sbaglia', 1600),
+  };
+  function scegli(ms) {
+    if (voglia) { voglia = false; return mangia(ms); }
+    const primi = ms - ora0 < 12000;                                 // nei primi secondi solo camminare e stare fermo
+    const ok = MENU.filter(([n]) => (!primi || n === 'cammina' || n === 'fermo') && (n === 'cammina' || n !== ultima) && !(n === 'indica' && !ciocPronto()));
+    let r = Math.random() * ok.reduce((s, [, p]) => s + p, 0), pick = 'cammina';
+    for (const [n, p] of ok) { r -= p; if (r <= 0) { pick = n; break; } }
+    ultima = pick; AZIONI[pick](ms);
+  }
+  const FERME = {                                                    // pose che restano sul posto: il loro respiro
+    zaino: ms => 1 + 0.02 * Math.sin(ms / 95), scrive: ms => 1 + 0.012 * Math.sin(ms / 260),
+    review: ms => 1 + 0.01 * Math.sin(ms / 600), sbaglia: () => 1, lancia: () => 1,
+  };
+  function giorno(ms) {
+    if (!Number.isFinite(x)) { x = fra(W / 2); fermo(ms); }
+    const dt = Math.max(0, Math.min(0.05, (ms - (sub.last ?? ms)) / 1000));
+    if (sub.t === 'stand') {
+      const sy = scalaCambio(ms - cambioT0) * (1 + 0.010 * Math.sin(ms / 1000 * 2 * Math.PI / 3.8));
+      mostra('Idle', x, 0, sy); if (ms >= sub.fin) scegli(ms);
+    } else if (sub.t === 'walk') {
+      const dS = Math.abs(x - sub.da) / S, dE = Math.abs(sub.a - x) / S;
+      const v = Math.max(VMIN, VMAX * Math.min(1, Math.min(dS, dE) / sub.rampa)) * S;
+      x += facing * v * dt; sub.last = ms;
+      const fatto = facing > 0 ? x >= sub.a : x <= sub.a; if (fatto) x = sub.a;
+      if (sub.finale && dE < ADDOSSO) { const k = x / (7 * S); mostra('Running', x, 1.5 * S * Math.abs(Math.sin(k)), 1, facing, 1.5 * Math.sin(k)); }   // negli ultimi passi arriva carponi
+      else { const n = (((Math.floor(facing * (x / S) / PASSO_PX)) % 4) + 4) % 4; mostra('Passo' + (n + 1), x, 0, 1, facing); }
+      if (fatto) { cambioT0 = ms; const poi = sub.poi; if (poi) poi(ms); else fermo(ms); }
+    } else if (sub.t === 'sit') {
+      const e = ms - sub.t0;
+      if (sub.fase === 0) {                                             // Idle -> Seduto, 7 fotogrammi
+        const i = Math.floor(e / TICK); if (i < 7) mostra('Idle__Seduto#' + i, x, 0, 1, facing); else { sub.fase = 1; sub.fin = sub.dopo != null ? ms : ms + rnd(5000, 9000); }
+      } else if (sub.fase === 1) {
+        mostra('Seduto', x, 0, 1 + 0.008 * Math.sin(ms / 1000 * 2 * Math.PI / 3.8), facing); if (ms >= sub.fin) { sub.fase = 2; sub.t1 = ms; }
+      } else {
+        const i = Math.floor((ms - sub.t1) / TICK); if (i < 7) mostra('Seduto__Idle#' + i, x, 0, 1, facing);
+        else { cambioT0 = -1e9; const dopo = sub.dopo; fermo(ms); if (dopo != null) cammina(ms, dopo, null, true); }
+      }
+    } else if (sub.t === 'jump') {
+      const e = ms - sub.t0, hj = 100 * S;                              // salto sul posto
+      if (e < 280) mostra('Accovaccia', x, 0, 1 - 0.07 * out(Math.min(1, e / 120)));
+      else if (e < 280 + 720) { const u = (e - 280) / 720; mostra('Jumping', x, 4 * hj * u * (1 - u)); }
+      else if (e < 280 + 720 + 300) mostra('Atterra', x);
+      else { cambioT0 = ms; fermo(ms); }
+    } else if (sub.t === 'mortale') {                                   // salto mortale: Pronto2, M1, M4 che gira, Pronto2, Atterra
+      const e = ms - sub.t0, hj = 115 * S, T0 = 380, T1 = 1250;
+      if (e < T0) mostra('Pronto2', x, 0, scalaCambio(e), facing);
+      else if (e < T1) {
+        const u = (e - T0) / (T1 - T0); x = sub.x0 + sub.dir * sub.dx * u; const up = 4 * hj * u * (1 - u);
+        if (e < 560) mostra('M1', x, up, 1, facing);
+        else if (e < 1130) { const r = dolce((e - 560) / 570); mostra('M4', x, up, 1, facing, 360 * r, '50% 50%'); }
+        else mostra('Pronto2', x, up, 1, facing);
+      } else if (e < T1 + 320) { x = sub.x0 + sub.dir * sub.dx; mostra('Atterra', x, 0, 1, facing); }
+      else if (sub.sbaglia) sub = { t: 'sbaglia', nome: 'Sbaglia', t0: ms, fin: ms + 1600 };
+      else { cambioT0 = ms; fermo(ms); }
+    } else if (sub.t === 'arrampica') {                                 // sale sul bordo dello schermo e torna giu'
+      const e = ms - sub.t0, h = dim('Filo6')[1], TU = 3200, TH = 700, TD = 3200;
+      const hmax = Math.max(0, Math.min(H * 0.30, floorY - (inT + h + 12)));
+      const su = e < TU ? hmax * dolce(e / TU) : e < TU + TH ? hmax : e < TU + TH + TD ? hmax * (1 - dolce((e - TU - TH) / TD)) : 0;
+      const muove = e < TU || (e > TU + TH && e < TU + TH + TD), flip = muove && Math.floor(e / 380) % 2 ? -1 : 1;
+      mostra('Filo6', sub.x0, su, scalaCambio(e), flip);
+      if (e > TU + TH + TD + 250) { facing = -sub.dir; cambioT0 = ms; fermo(ms); }
+    } else if (sub.t === 'dita') {                                      // indica il cioccolato
+      const e = ms - sub.t0;
+      mostra('Dita', x, 0, scalaCambio(e) * (1 + 0.008 * Math.sin(ms / 300)), facing);
+      if (ms >= sub.fin) { const m = sub.mangia; cambioT0 = ms; if (m && ciocPronto()) mangia(ms); else fermo(ms); }
+    } else if (sub.t === 'mangia') {
+      const e = ms - sub.t0;
+      if (sub.fase === 0) {
+        const i = Math.floor(e / TICK); if (i < 7) mostra('Idle__Seduto#' + i, x, 0, 1, facing); else { sub.fase = 1; sub.t1 = ms; }
+      } else if (sub.fase === 1) {
+        const e1 = ms - sub.t1;
+        mostra('Seduto', x, 0, 1 + 0.02 * Math.sin(ms / 110), facing);
+        if (e1 >= 600 + 900 * sub.morsi && sub.morsi < 3 && cioc.morsi > 0) {                // un morso ogni 900 ms
+          sub.morsi++; cioc.morsi--; statoCioc(); if (cioc.morsi === 0) cioc.ritorno = ms + rnd(60000, 100000);
+        }
+        if (e1 >= 3500) { sub.fase = 2; sub.t2 = ms; }
+      } else {
+        const i = Math.floor((ms - sub.t2) / TICK); if (i < 7) mostra('Seduto__Idle#' + i, x, 0, 1, facing); else { cambioT0 = -1e9; fermo(ms); }
+      }
+    } else if (sub.t === 'poke') {                                      // lo hai toccato: mani sulle orecchie, come col campanile
+      const e = ms - sub.t0, h = dim('Failed')[1]; x = sub.x0 + (sub.x1 - sub.x0) * dolce(e / 260);
+      mostra('Failed', x, 0, scalaCambio(e) * (1 + 0.012 * Math.sin(e / 40)), facing, 0, '50% 100%', 3.4 * S * Math.exp(-e / 520) * Math.sin(e / 17));
+      const k = Math.max(0.45, Math.min(1, (Math.min(x - inL, W - inR - x) - 3) / 73));
+      onde.style.transform = `translate(${x - 100}px,${floorY - h * 0.74 - 55}px) scale(${k})`;
+      if (e > 1500) { onde.style.display = 'none'; onde.classList.remove('on'); cambioT0 = ms; fermo(ms); }
+    } else if (FERME[sub.t]) {
+      const e = ms - sub.t0, rot = sub.t === 'sbaglia' ? 2.2 * Math.sin(e / 120) * Math.exp(-e / 700) : 0;
+      mostra(sub.nome, x, 0, scalaCambio(e) * FERME[sub.t](ms), facing, rot);
+      if (ms >= sub.fin) { cambioT0 = ms; fermo(ms); }
+    } else fermo(ms);
+  }
+
+  // ---- sera: appeso al filo che scende dall'isola ----
+  let ap = { t0: 0, kick: 0, tk: 0, pose: '', tp: 0, tc: 0, fin3: 0 };
+  function appeso(ms) {
+    const t = (ms - ap.t0) / 1000, u = Math.min(1, t / 1.5), c = 1.70158;
+    const e = 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;                // cala con un piccolo rimbalzo
+    const y0 = Math.max(0, inT - 24), Lmax = H * 0.30, L = Math.max(4, Lmax * e);
+    const nome = ms < ap.fin3 ? 'Filo3' : 'Aspetta', P = APPESE[nome];
+    if (nome !== ap.pose) {
+      ap.pose = nome; ap.tp = ms; ap.tc = ms; if (nome === 'Aspetta') ap.kick = 0;
+      for (const n in APPESE) el[n].style.visibility = n === nome ? 'visible' : 'hidden';
+    }
+    const im = el[nome], [w, h] = dim(nome), sq = scalaCambio(ms - ap.tc);
+    const amp = nome === 'Filo3' ? 3 + 13 * Math.exp(-(ms - ap.tk) / 2000) : 2.2 + ap.kick * Math.exp(-(ms - ap.tk) / 1700);
+    const rot = amp * Math.sin((ms - ap.tp) / 1000 * 2 * Math.PI / (nome === 'Filo3' ? 2.6 : 4.2));
+    filo.style.left = W / 2 + 'px'; filo.style.top = y0 + 'px'; filo.style.transform = `rotate(${rot}deg)`;
+    linea.style.left = -0.9 + 'px'; linea.style.height = L + P.filo * h + 'px';
+    fw.style.transform = `translate(0px,${L}px) rotate(${P.rot}deg) scale(${1 + (1 - sq) * 0.5},${sq})`;
+    im.style.left = -P.px * w + 'px'; im.style.top = '0px'; im.style.visibility = 'visible';
+  }
+
+  // ---- notte: dorme nell'amaca ----
+  let scuoti = { t: -1e9 };
+  function notte(ms) {
+    const [w, h] = dim('Dorme'), up = Math.max(0, floorY - H * 0.66), rot = 1.8 * Math.exp(-(ms - scuoti.t) / 900) * Math.sin((ms - scuoti.t) / 1000 * 9);
+    mostra('Dorme', W / 2, up, 1 + 0.012 * Math.sin(ms / 1000 * 2 * Math.PI / 5), 1, rot);
+    const top = floorY - up - h, tl = [W / 2 - w / 2 + w * 14 / 483, top + h * 13 / 280], tr = [W / 2 - w / 2 + w * 427 / 483, top + h * 7 / 280];
+    corde.style.visibility = 'visible'; c1.setAttribute('stroke-width', 1.8);  c2.setAttribute('stroke-width', 1.8);
+    c1.setAttribute('x1', -8); c1.setAttribute('y1', tl[1] - H * 0.07); c1.setAttribute('x2', tl[0]); c1.setAttribute('y2', tl[1]);
+    c2.setAttribute('x1', W + 8); c2.setAttribute('y1', tr[1] - H * 0.07); c2.setAttribute('x2', tr[0]); c2.setAttribute('y2', tr[1]);
+    zz.forEach(z => { z.style.visibility = 'visible'; z.style.left = W / 2 - w * 0.28 + 'px'; z.style.top = floorY - up - h * 0.95 + 'px'; });
+  }
+
+  function ciSiamo() { const h = new Date().getHours(), a = location.hash; return a.includes('dorme') ? 'notte' : a.includes('appeso') ? 'sera' : a.includes('giorno') ? 'giorno' : (h >= 23 || h < 7) ? 'notte' : h >= 18 ? 'sera' : 'giorno'; }
+  function entra(m, ms) {
+    modo = m; nascondiTutto(); ora0 = ms; voglia = false;
+    ciocEl.style.display = m === 'giorno' ? 'block' : 'none';
+    if (m === 'giorno') { x = fra(x || W / 2); facing = 1; cambioT0 = -1e9; fermo(ms); sub.fin = ms + rnd(5000, 8000); }
+    if (m === 'sera') { ap = { t0: ms, kick: 0, tk: ms, pose: '', tp: ms, tc: ms, fin3: 0 }; filo.style.visibility = 'visible'; }
+  }
+  function frame(ms) {
+    if (innerWidth !== W || innerHeight !== H) rimisura();
+    if (modo === 'giorno') {
+      if (cioc.morsi === 0 && ms > cioc.ritorno) { cioc.morsi = 3; statoCioc(); }
+      giorno(ms);
+    } else if (modo === 'sera') appeso(ms); else notte(ms);
+    if (prova && log.length < 4000 && ms - (log[log.length - 1]?.ms ?? -1e9) >= 33) log.push({ ms: Math.round(ms), modo, sub: sub?.t, x: Math.round(x), pose: vis?.dataset.n, h: vis?.style.height });
+    requestAnimationFrame(frame);
+  }
+  const vicino = (r, m) => r && pointer.x > r.left - m && pointer.x < r.right + m && pointer.y > r.top - m && pointer.y < r.bottom + m;
+  addEventListener('pointerdown', e => {
+    if (!modo) return;
+    const ms = performance.now(); pointer.x = e.clientX; pointer.y = e.clientY;
+    const im = modo === 'sera' ? el[ap.pose || 'Aspetta'] : vis; const sopra = vicino(im?.getBoundingClientRect(), 14);
+    if (modo === 'sera') { if (sopra) { ap.kick = 7; ap.tk = ms; ap.fin3 = ms + 5200; } }
+    else if (modo === 'notte') { if (sopra) scuoti.t = ms; }
+    else if (sub) {
+      const t = sub.t, libero = t === 'stand' || t === 'walk';
+      if (t === 'jump' || t === 'mortale' || t === 'arrampica' || t === 'mangia') return;     // in aria, sul bordo o a tavola: non lo disturbi
+      if (cioc.morsi > 0 && vicino(ciocEl.getBoundingClientRect(), 16)) { if (libero) mangia(ms); else { voglia = true; if (sub.fin > ms + 500) sub.fin = ms + 500; } return; }
+      if (sopra) { poke(ms); return; }
+      if (e.clientY > floorY - 140 && (libero || t === 'sit' || t === 'zaino' || t === 'scrive' || t === 'review' || t === 'dita' || t === 'sbaglia' || t === 'lancia' || t === 'poke')) {
+        const a = fra(e.clientX);
+        if (t === 'sit') { if (sub.fase === 1) { sub.fase = 2; sub.t1 = ms; sub.dopo = a; } else sub.dopo = a; }
+        else { onde.style.display = 'none'; cammina(ms, a, null, true); }
+      }
+    }
+  });
+  const controllaModo = () => { if (!W) return; const m = ciSiamo(); if (m !== modo) entra(m, performance.now()); };
+  setInterval(controllaModo, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) controllaModo(); }); addEventListener('pageshow', controllaModo);
+  const rimisura = () => {
+    if (!modo) return;                                           // prima dell'avvio ci pensa misura() quando e' tutto caricato
+    const Wv = W; misura(); const k = Wv ? W / Wv : 1;
+    if (Number.isFinite(x)) x = fra(x * k);
+    if (modo === 'giorno' && sub && (sub.t === 'mortale' || sub.t === 'arrampica')) { cambioT0 = performance.now(); fermo(performance.now()); }
+    if (sub && sub.t === 'walk') {
+      sub.a = fra(sub.a * k); sub.da = fra(sub.da * k);
+      if (Math.abs(sub.a - sub.da) < 4) fermo(performance.now()); else sub.rampa = Math.max(8, Math.min(RAMPA_MAX, 0.3 * Math.abs(sub.a - sub.da) / S));
+    }
+  };
+  addEventListener('resize', rimisura); addEventListener('orientationchange', () => setTimeout(rimisura, 300));
+  window.__pet = { stato: () => ({ modo, sub: sub?.t, x: Math.round(x), pose: vis?.dataset.n, W, H, S, floorY, morsi: cioc.morsi, ap: ap.pose }), log,
+    azione: n => AZIONI[n]?.(performance.now()), vai: v => cammina(performance.now(), v), forza: m => entra(m, performance.now()) };
+
+  // ---- avvio: carica tutto, poi parte ----
+  const lavori = POSE.map(n => carica(n, 'img/' + n + '.png'));
+  PASSAGGI.forEach(p => { for (let i = 0; i < 7; i++) lavori.push(carica(p + '#' + i, `img/passaggi/${p}/0${i}.png`)); });
+  for (const n in APPESE) { const im = new Image(); im.src = 'img/' + n + '.png'; im.className = 'hp'; im.draggable = false; im.onerror = () => { im.style.display = 'none'; }; el[n] = im; fw.appendChild(im); lavori.push(im.decode().catch(() => {})); }
+  Promise.all(lavori).then(() => { misura(); entra(ciSiamo(), performance.now()); requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
