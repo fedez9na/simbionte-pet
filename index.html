@@ -179,6 +179,29 @@
     review: ms => statica(ms, 'review', 'Review', rnd(5000, 8000)), lancia: ms => statica(ms, 'lancia', 'Filo2', 1500),
     sbaglia: ms => statica(ms, 'sbaglia', 'Sbaglia', 1600),
   };
+  // ---- il telefono parla al pet: l'app Comandi scrive un messaggio in un topic di ntfy, la pagina lo legge ogni 15 s
+  // messaggio = JSON, es. {"b":18} batteria in percentuale, {"c":1} caricatore collegato, {"a":1} cuffie collegate
+  const TOPIC = 'simbionte-4aa32813c59b';
+  let richiesta = null, ultimoId = 'since=' + Math.floor(Date.now() / 1000);
+  const evento = e => {
+    if (e.c) richiesta = 'mangia';                 // carica = cioccolato
+    else if (e.a) richiesta = 'salta';             // cuffie = musica = salta a tempo
+    else if (typeof e.b === 'number' && e.b <= 20) richiesta = 'siede';   // batteria scarica = si siede stanco
+  };
+  const visti = new Set(); let inCorso = false;
+  async function ascolta() {
+    if (document.hidden || inCorso) return;
+    inCorso = true;
+    try {
+      const r = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&' + ultimoId, { cache: 'no-store' });
+      for (const riga of (await r.text()).split('\n')) {
+        if (!riga) continue; const m = JSON.parse(riga); ultimoId = 'since=' + m.id;
+        if (m.event === 'message' && !visti.has(m.id)) { visti.add(m.id); try { evento(JSON.parse(m.message)); } catch (_) {} }
+      }
+    } catch (_) {}
+    inCorso = false;
+  }
+  setInterval(ascolta, 15000);
   function scegli(ms) {
     if (voglia) { voglia = false; return mangia(ms); }
     const primi = ms - ora0 < 12000;                                 // nei primi secondi solo camminare e stare fermo
@@ -196,7 +219,9 @@
     const dt = Math.max(0, Math.min(0.05, (ms - (sub.last ?? ms)) / 1000));
     if (sub.t === 'stand') {
       const sy = scalaCambio(ms - cambioT0) * (1 + 0.010 * Math.sin(ms / 1000 * 2 * Math.PI / 3.8));
-      mostra('Idle', x, 0, sy); if (ms >= sub.fin) scegli(ms);
+      mostra('Idle', x, 0, sy);
+      if (richiesta) { const r = richiesta; richiesta = null; ultima = r; AZIONI[r === 'mangia' && !ciocPronto() ? 'zaino' : r](ms); }
+      else if (ms >= sub.fin) scegli(ms);
     } else if (sub.t === 'walk') {
       const dS = Math.abs(x - sub.da) / S, dE = Math.abs(sub.a - x) / S;
       const v = Math.max(VMIN, VMAX * Math.min(1, Math.min(dS, dE) / sub.rampa)) * S;
@@ -350,7 +375,7 @@
     }
   };
   addEventListener('resize', rimisura); addEventListener('orientationchange', () => setTimeout(rimisura, 300));
-  window.__pet = { stato: () => ({ modo, sub: sub?.t, x: Math.round(x), pose: vis?.dataset.n, W, H, S, floorY, morsi: cioc.morsi, ap: ap.pose }), log,
+  window.__pet = { evento, topic: TOPIC, ascolta, stato: () => ({ modo, sub: sub?.t, x: Math.round(x), pose: vis?.dataset.n, W, H, S, floorY, morsi: cioc.morsi, ap: ap.pose }), log,
     azione: n => AZIONI[n]?.(performance.now()), vai: v => cammina(performance.now(), v), forza: m => entra(m, performance.now()) };
 
   // ---- avvio: carica tutto, poi parte ----
