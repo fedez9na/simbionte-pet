@@ -182,7 +182,7 @@
   // ---- il telefono parla al pet: l'app Comandi scrive un messaggio in un topic di ntfy, la pagina lo legge ogni 15 s
   // messaggio = JSON, es. {"b":18} batteria in percentuale, {"c":1} caricatore collegato, {"a":1} cuffie collegate
   const TOPIC = 'simbionte-4aa32813c59b';
-  let richiesta = null, ultimoId = 'since=' + Math.floor(Date.now() / 1000);
+  let richiesta = null, ultimoId = 'since=' + (Math.floor(Date.now() / 1000) - 120);   // anche il messaggio mandato un attimo prima di aprire
   const evento = e => {
     if (e.c) richiesta = 'mangia';                 // carica = cioccolato
     else if (e.a) richiesta = 'salta';             // cuffie = musica = salta a tempo
@@ -201,7 +201,7 @@
     } catch (_) {}
     inCorso = false;
   }
-  setInterval(ascolta, 15000);
+  setInterval(ascolta, 15000); document.addEventListener('visibilitychange', ascolta);
   function scegli(ms) {
     if (voglia) { voglia = false; return mangia(ms); }
     const primi = ms - ora0 < 12000;                                 // nei primi secondi solo camminare e stare fermo
