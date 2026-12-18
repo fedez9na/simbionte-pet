@@ -181,6 +181,7 @@
     musica: ms => statica(ms, 'musica', 'Idle_airpods', 120000),   // cuffie collegate: resta con le AirPods per 2 minuti
   };
   // ---- il telefono parla al pet: l'app Comandi scrive un messaggio in un topic di ntfy, la pagina lo legge ogni 15 s
+  // la pagina tiene aperto il collegamento (arriva subito) e in piu' rilegge ogni 15 s per sicurezza
   // messaggio = JSON, es. {"b":18} batteria in percentuale, {"c":1} caricatore collegato, {"a":1} cuffie collegate
   const TOPIC = 'simbionte-4aa32813c59b';
   let richiesta = null, ultimoId = 'since=' + (Math.floor(Date.now() / 1000) - 120);   // anche il messaggio mandato un attimo prima di aprire
@@ -190,14 +191,24 @@
     else if (typeof e.b === 'number' && e.b <= 20) richiesta = 'siede';   // batteria scarica = si siede stanco
   };
   const visti = new Set(); let inCorso = false;
+  const ricevi = m => {
+    if (m.event !== 'message' || visti.has(m.id)) return;
+    visti.add(m.id); ultimoId = 'since=' + m.id; try { evento(JSON.parse(m.message)); } catch (_) {}
+  };
+  let diretta = null;                               // collegamento sempre aperto: l'iPhone lo chiude quando la pagina va in secondo piano, si riapre al ritorno
+  function collega() {
+    diretta?.close(); diretta = null; if (document.hidden) return;
+    diretta = new EventSource('https://ntfy.sh/' + TOPIC + '/sse?' + ultimoId);
+    diretta.onmessage = e => { try { ricevi(JSON.parse(e.data)); } catch (_) {} };
+  }
+  collega(); document.addEventListener('visibilitychange', collega); addEventListener('pageshow', collega);
   async function ascolta() {
     if (document.hidden || inCorso) return;
     inCorso = true;
     try {
       const r = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&' + ultimoId, { cache: 'no-store' });
       for (const riga of (await r.text()).split('\n')) {
-        if (!riga) continue; const m = JSON.parse(riga); ultimoId = 'since=' + m.id;
-        if (m.event === 'message' && !visti.has(m.id)) { visti.add(m.id); try { evento(JSON.parse(m.message)); } catch (_) {} }
+        if (riga) ricevi(JSON.parse(riga));
       }
     } catch (_) {}
     inCorso = false;
@@ -219,11 +230,13 @@
   function giorno(ms) {
     if (!Number.isFinite(x)) { x = fra(W / 2); fermo(ms); }
     const dt = Math.max(0, Math.min(0.05, (ms - (sub.last ?? ms)) / 1000));
+    if (richiesta && ['stand', 'walk', 'zaino', 'scrive', 'review', 'sbaglia', 'lancia', 'dita', 'musica'].includes(sub.t) && !sub.poi && !sub.finale) {
+      const r = richiesta; richiesta = null; ultima = r; AZIONI[r === 'mangia' && !ciocPronto() ? 'zaino' : r](ms); return;   // il telefono ha la precedenza: smette e reagisce
+    }
     if (sub.t === 'stand') {
       const sy = scalaCambio(ms - cambioT0) * (1 + 0.010 * Math.sin(ms / 1000 * 2 * Math.PI / 3.8));
       mostra('Idle', x, 0, sy);
-      if (richiesta) { const r = richiesta; richiesta = null; ultima = r; AZIONI[r === 'mangia' && !ciocPronto() ? 'zaino' : r](ms); }
-      else if (ms >= sub.fin) scegli(ms);
+      if (ms >= sub.fin) scegli(ms);
     } else if (sub.t === 'walk') {
       const dS = Math.abs(x - sub.da) / S, dE = Math.abs(sub.a - x) / S;
       const v = Math.max(VMIN, VMAX * Math.min(1, Math.min(dS, dE) / sub.rampa)) * S;
