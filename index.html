@@ -66,7 +66,7 @@
   const PASSO_PX = 28.5 / 4, VMAX = 3.5 * 28.5, VMIN = 40, RAMPA_MAX = 70, MARG = 52, ADDOSSO = 70;
   const CAMBIO_MS = 430, TICK = 33;
   const POSE = ['Passo1', 'Passo2', 'Passo3', 'Passo4', 'Idle', 'Seduto', 'Accovaccia', 'Jumping', 'Atterra', 'Dorme',
-    'Dita', 'Failed', 'Filo2', 'Filo6', 'M1', 'M4', 'Pronto2', 'Review', 'Running', 'Sbaglia', 'Scrive', 'Zaino'];
+    'Dita', 'Failed', 'Filo2', 'Filo6', 'M1', 'M4', 'Pronto2', 'Review', 'Running', 'Sbaglia', 'Scrive', 'Zaino', 'Idle_airpods'];
   // pose appese al filo dell'isola: dove attacca il filo (frazione della larghezza), quanto ruotarla perche' il filo sia dritto, quanto filo del disegno sta sotto la mia linea
   const APPESE = { Aspetta: { px: 0.5, rot: 0, filo: 0.13 }, Filo3: { px: 0.926, rot: -13.7, filo: 0.045 } };
   const PASSAGGI = ['Idle__Seduto', 'Seduto__Idle'];
@@ -178,6 +178,7 @@
     zaino: ms => statica(ms, 'zaino', 'Zaino', rnd(3200, 5200)), scrive: ms => statica(ms, 'scrive', 'Scrive', rnd(4000, 6500)),
     review: ms => statica(ms, 'review', 'Review', rnd(5000, 8000)), lancia: ms => statica(ms, 'lancia', 'Filo2', 1500),
     sbaglia: ms => statica(ms, 'sbaglia', 'Sbaglia', 1600),
+    musica: ms => statica(ms, 'musica', 'Idle_airpods', 120000),   // cuffie collegate: resta con le AirPods per 2 minuti
   };
   // ---- il telefono parla al pet: l'app Comandi scrive un messaggio in un topic di ntfy, la pagina lo legge ogni 15 s
   // messaggio = JSON, es. {"b":18} batteria in percentuale, {"c":1} caricatore collegato, {"a":1} cuffie collegate
@@ -185,7 +186,7 @@
   let richiesta = null, ultimoId = 'since=' + (Math.floor(Date.now() / 1000) - 120);   // anche il messaggio mandato un attimo prima di aprire
   const evento = e => {
     if (e.c) richiesta = 'mangia';                 // carica = cioccolato
-    else if (e.a) richiesta = 'salta';             // cuffie = musica = salta a tempo
+    else if (e.a) richiesta = 'musica';            // cuffie = AirPods nelle orecchie, a tempo
     else if (typeof e.b === 'number' && e.b <= 20) richiesta = 'siede';   // batteria scarica = si siede stanco
   };
   const visti = new Set(); let inCorso = false;
@@ -213,6 +214,7 @@
   const FERME = {                                                    // pose che restano sul posto: il loro respiro
     zaino: ms => 1 + 0.02 * Math.sin(ms / 95), scrive: ms => 1 + 0.012 * Math.sin(ms / 260),
     review: ms => 1 + 0.01 * Math.sin(ms / 600), sbaglia: () => 1, lancia: () => 1,
+    musica: ms => 1 - 0.035 * Math.abs(Math.sin(ms * Math.PI / 500)),   // 120 battiti al minuto
   };
   function giorno(ms) {
     if (!Number.isFinite(x)) { x = fra(W / 2); fermo(ms); }
@@ -289,7 +291,7 @@
       onde.style.transform = `translate(${x - 100}px,${floorY - h * 0.74 - 55}px) scale(${k})`;
       if (e > 1500) { onde.style.display = 'none'; onde.classList.remove('on'); cambioT0 = ms; fermo(ms); }
     } else if (FERME[sub.t]) {
-      const e = ms - sub.t0, rot = sub.t === 'sbaglia' ? 2.2 * Math.sin(e / 120) * Math.exp(-e / 700) : 0;
+      const e = ms - sub.t0, rot = sub.t === 'sbaglia' ? 2.2 * Math.sin(e / 120) * Math.exp(-e / 700) : sub.t === 'musica' ? 2.5 * Math.sin(e * Math.PI / 1000) : 0;
       mostra(sub.nome, x, 0, scalaCambio(e) * FERME[sub.t](ms), facing, rot);
       if (ms >= sub.fin) { cambioT0 = ms; fermo(ms); }
     } else fermo(ms);
