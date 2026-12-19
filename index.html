@@ -188,6 +188,7 @@
   const evento = e => {
     if (e.c) richiesta = 'mangia';                 // carica = cioccolato
     else if (e.a) richiesta = 'musica';            // cuffie = AirPods nelle orecchie, a tempo
+    else if (typeof e.br === 'string' && e.br.trim() && !/^(null|nessun|none|no)/i.test(e.br.trim())) richiesta = 'musica';   // brano in riproduzione (campo br del comando Simbionte)
     else if (typeof e.b === 'number' && e.b <= 20) richiesta = 'siede';   // batteria scarica = si siede stanco
   };
   const visti = new Set(); let inCorso = false;
